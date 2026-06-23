@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Player</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    .player {
+      background: rgba(0,0,0,0.65);
+      border-radius: 50px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(8px);
+    }
+    button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: white;
+      font-size: 18px;
+      line-height: 1;
+      padding: 0;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      height: 3px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: white;
+      cursor: pointer;
+    }
+    #progress { width: 100px; }
+    #volume { width: 60px; }
+    .time {
+      color: rgba(255,255,255,0.7);
+      font-size: 11px;
+      min-width: 32px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="player">
+  <button id="playBtn" onclick="togglePlay()">⏸</button>
+  <span class="time" id="currentTime">0:00</span>
+  <input type="range" id="progress" value="0" min="0" max="100" step="0.1" oninput="seek(this.value)">
+  <span class="time" id="duration">0:00</span>
+  <button onclick="toggleMute()" id="muteBtn">🔊</button>
+  <input type="range" id="volume" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)">
+</div>
+
+<audio id="audio" src="Mon_film_5.mp4" preload="auto" autoplay loop></audio>
+
+<script>
+  const audio = document.getElementById('audio');
+  const playBtn = document.getElementById('playBtn');
+  const progress = document.getElementById('progress');
+  const muteBtn = document.getElementById('muteBtn');
+
+  function fmt(s) {
+    if (isNaN(s)) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  // Tentative autoplay avec son
+  document.addEventListener('DOMContentLoaded', () => {
+    audio.volume = 1;
+    audio.muted = false;
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.then(() => {
+        playBtn.textContent = '⏸';
+      }).catch(() => {
+        // Si bloqué, on joue en muet pour forcer le démarrage
+        audio.muted = true;
+        audio.play().then(() => {
+          // Dès que l'utilisateur interagit avec la page, on démute
+          const unmute = () => {
+            audio.muted = false;
+            muteBtn.textContent = '🔊';
+            document.removeEventListener('click', unmute);
+            document.removeEventListener('touchstart', unmute);
+            document.removeEventListener('keydown', unmute);
+            document.removeEventListener('scroll', unmute);
+            document.removeEventListener('mousemove', unmute);
+          };
+          document.addEventListener('click', unmute);
+          document.addEventListener('touchstart', unmute);
+          document.addEventListener('keydown', unmute);
+          document.addEventListener('scroll', unmute);
+          document.addEventListener('mousemove', unmute);
+        });
+      });
+    }
+  });
+
+  audio.addEventListener('timeupdate', () => {
+    if (audio.duration) {
+      progress.value = (audio.currentTime / audio.duration) * 100;
+      document.getElementById('currentTime').textContent = fmt(audio.currentTime);
+    }
+  });
+
+  audio.addEventListener('loadedmetadata', () => {
+    document.getElementById('duration').textContent = fmt(audio.duration);
+  });
+
+  function togglePlay() {
+    if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; }
+    else { audio.pause(); playBtn.textContent = '▶'; }
+  }
+
+  function seek(val) {
+    if (audio.duration) audio.currentTime = (val / 100) * audio.duration;
+  }
+
+  function setVolume(val) {
+    audio.volume = val;
+    audio.muted = val == 0;
+    muteBtn.textContent = val == 0 ? '🔇' : '🔊';
+  }
+
+  function toggleMute() {
+    audio.muted = !audio.muted;
+    muteBtn.textContent = audio.muted ? '🔇' : '🔊';
+  }
+</script>
+</body>
+</html>
